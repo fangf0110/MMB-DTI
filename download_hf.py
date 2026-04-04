@@ -11,7 +11,7 @@ def download_model(repo_id, local_dir):
         print(f"Error downloading {repo_id}: {e}")
 
 if __name__ == "__main__":
-    base_dir = r"d:\Research\MBG-DTI\huggingface_models"
+    base_dir = r"/MMB-DTI/huggingface_models"
     models = [
         "seyonec/ChemBERTa-zinc-base-v1",
         "facebook/esm2_t6_8M_UR50D"
