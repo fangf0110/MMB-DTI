@@ -9,7 +9,7 @@
 | 文件名 | 描述 | 对应架构层级 |
 | :--- | :--- | :--- |
 | **`dataset.py`** | **数据处理**。负责加载 Davis 等数据集，对 SMILES 进行 Tokenization 和图构建，对蛋白质序列进行编码。 | 第一层：输入与表征层 |
-| **`model.py`** | **模型定义**。包含 DrugEncoder, ProteinEncoder, Mamba-BiLSTM 模块, Bi-Attention 以及预测头。 | 第二、三、四层 |
+| **`architectures.py`** | **模型定义**。包含 DrugEncoder, ProteinEncoder, Mamba-BiLSTM 模块, Bi-Attention 以及预测头，还包含 DeepDTA 等基线模型与消融模型。 | 第二、三、四层 |
 | **`train.py`** | **训练脚本**。定义了训练循环、验证过程、损失函数计算以及模型保存逻辑。 | - |
 | **`test.py`** | **测试脚本**。用于加载训练好的权重文件，在独立测试集上评估模型性能 (Loss, Accuracy)。 | - |
 | **`run.py`** | **主运行入口**。封装了命令行接口 (CLI)，用于一键启动训练或测试任务。 | - |
