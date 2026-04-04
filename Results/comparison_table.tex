@@ -1,0 +1,42 @@
+\begin{table*}[htbp]
+    \centering
+    \caption{Comparison of different methods on six datasets. Best results are highlighted in bold.}
+    \label{tab:comparison}
+    \resizebox{\textwidth}{!}{
+    \begin{tabular}{llccccccc}
+        \toprule
+        \textbf{Dataset} & \textbf{Method} & \textbf{ACC} & \textbf{Sn} & \textbf{Sp} & \textbf{Pre} & \textbf{F1} & \textbf{MCC} & \textbf{AUC} \\
+        \midrule
+        \multirow{4}{*}{Davis} & DeepConv-DTI & 83.9166 & 0.5904 & \textbf{0.9378} & \textbf{0.7913} & 0.6753 & 0.5829 & 0.8942 \\
+                & MolTrans & 84.4094 & 0.6605 & 0.9167 & 0.7630 & 0.7048 & 0.6051 & 0.9036 \\
+                & MCANet & 85.6472 & 0.6929 & 0.9213 & 0.7777 & 0.7327 & 0.6371 & 0.9114 \\
+                & MBG-DTI & \textbf{86.8074} & \textbf{0.7354} & 0.9209 & 0.7867 & \textbf{0.7599} & \textbf{0.6701} & \textbf{0.9207} \\
+        \midrule
+        \multirow{4}{*}{KIBA} & DeepConv-DTI & 88.6850 & 0.5863 & 0.9576 & 0.7655 & 0.6633 & 0.6049 & 0.9131 \\
+                & MolTrans & 89.5608 & 0.5902 & \textbf{0.9674} & \textbf{0.8122} & 0.6823 & 0.6339 & 0.9266 \\
+                & MCANet & 89.8969 & 0.6633 & 0.9544 & 0.7742 & 0.7142 & 0.6563 & 0.9298 \\
+                & MBG-DTI & \textbf{90.6386} & \textbf{0.7091} & 0.9528 & 0.7795 & \textbf{0.7425} & \textbf{0.6867} & \textbf{0.9347} \\
+        \midrule
+        \multirow{4}{*}{DrugBank} & DeepConv-DTI & 78.7362 & 0.7850 & 0.7897 & 0.7895 & 0.7866 & 0.5756 & 0.8678 \\
+                & MolTrans & 79.5415 & 0.8032 & 0.7880 & 0.7928 & 0.7967 & 0.5928 & 0.8730 \\
+                & MCANet & 80.0954 & 0.8012 & 0.8008 & 0.8019 & 0.8009 & 0.6029 & 0.8767 \\
+                & MBG-DTI & \textbf{84.5469} & \textbf{0.8533} & \textbf{0.8376} & \textbf{0.8401} & \textbf{0.8467} & \textbf{0.6910} & \textbf{0.9122} \\
+        \midrule
+        \multirow{4}{*}{Enzymes} & DeepConv-DTI & 67.7911 & 0.6236 & 0.7326 & 0.5600 & 0.5893 & 0.3588 & 0.7254 \\
+                & MolTrans & 72.4486 & 0.7701 & 0.6797 & 0.7070 & 0.7364 & 0.4519 & 0.7692 \\
+                & MCANet & 72.0205 & 0.8340 & 0.6067 & 0.6814 & 0.7487 & 0.4542 & 0.7768 \\
+                & MBG-DTI & \textbf{83.5274} & \textbf{0.8865} & \textbf{0.7854} & \textbf{0.8051} & \textbf{0.8432} & \textbf{0.6753} & \textbf{0.8773} \\
+        \midrule
+        \multirow{4}{*}{Ion Channels} & DeepConv-DTI & 66.3390 & 0.7339 & 0.5967 & 0.6464 & 0.6850 & 0.3349 & 0.7046 \\
+                & MolTrans & 64.2712 & 0.6923 & 0.5910 & 0.6287 & 0.6568 & 0.2879 & 0.6803 \\
+                & MCANet & 68.0000 & 0.7102 & 0.6503 & 0.6696 & 0.6880 & 0.3623 & 0.7307 \\
+                & MBG-DTI & \textbf{76.7119} & \textbf{0.8314} & \textbf{0.7015} & \textbf{0.7359} & \textbf{0.7806} & \textbf{0.5383} & \textbf{0.8117} \\
+        \midrule
+        \multirow{4}{*}{GPCRs} & DeepConv-DTI & 65.4347 & \textbf{0.8074} & 0.5015 & 0.6185 & \textbf{0.6996} & \textbf{0.3262} & 0.6916 \\
+                & MolTrans & 65.4992 & 0.7756 & 0.5348 & 0.6250 & 0.6915 & 0.3210 & 0.6929 \\
+                & MCANet & 65.5961 & 0.7706 & 0.5409 & 0.6268 & 0.6908 & 0.3212 & 0.6962 \\
+                & MBG-DTI & \textbf{65.7415} & 0.7504 & \textbf{0.5641} & \textbf{0.6327} & 0.6864 & 0.3204 & \textbf{0.6996} \\
+        \bottomrule
+    \end{tabular}
+    }
+\end{table*}
