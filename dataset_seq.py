@@ -5,7 +5,7 @@ from tqdm import tqdm
 import re
 
 # Atom-level Tokenizer Regex (DeepChem/DeepDTA style)
-SMILES_REGEX = "(\[[^\]]+]|Br?|Cl?|N|O|S|P|F|I|b|c|n|o|s|p|\(|\)|\.|=|#|-|\+|\\\\|\/|:|~|@|\?|>|\*|\$|\%[0-9]{2}|[0-9])"
+SMILES_REGEX = r"(\[[^\]]+]|Br?|Cl?|N|O|S|P|F|I|b|c|n|o|s|p|\(|\)|\.|=|#|-|\+|\\\\|\/|:|~|@|\?|>|\*|\$|\%[0-9]{2}|[0-9])"
 regex = re.compile(SMILES_REGEX)
 
 # Updated Vocabulary including multi-char atoms (Br, Cl)

@@ -16,7 +16,7 @@ from architectures import get_model
 from dataset import DTIDataset, collate_dti
 from dataset_seq import SeqDTIDataset, collate_seq, CHARISOSMISET, CHARPROTSET
 
-def train_model(data_path, data_name='Davis', batch_size=64, epochs=100, lr=1e-4, folds=5, model_name='mamba_bilstm', fine_tune=False, hidden_dim=512, debug=False):
+def train_model(data_path, data_name='Davis', batch_size=64, epochs=100, lr=1e-4, folds=5, model_name='mamba_bilstm', fine_tune=False, hidden_dim=512, debug=False, test_path=None):
     """
     训练主函数 (Enhanced for Comparative Experiments)
     Structure: {data_name}/{model_name}/train_result/
@@ -49,6 +49,9 @@ def train_model(data_path, data_name='Davis', batch_size=64, epochs=100, lr=1e-4
         # DeepDTA paper uses max_len_drug=100, max_len_prot=1000 usually
         dataset = SeqDTIDataset(data_path, max_len_drug=100, max_len_prot=1000)
         collate_fn = collate_seq
+        if test_path is not None:
+            print("Initializing Test SeqDTIDataset...")
+            test_dataset = SeqDTIDataset(test_path, max_len_drug=100, max_len_prot=1000)
         
         # Tokenizers not needed
         smi_tokenizer = None
@@ -82,6 +85,9 @@ def train_model(data_path, data_name='Davis', batch_size=64, epochs=100, lr=1e-4
         print("Initializing Dataset (Graph/Token Mode)...")
         dataset = DTIDataset(data_path, smi_tokenizer, prot_tokenizer, max_len_drug=128, max_len_prot=350)
         collate_fn = collate_dti
+        if test_path is not None:
+            print("Initializing Test Dataset (Graph/Token Mode)...")
+            test_dataset = DTIDataset(test_path, smi_tokenizer, prot_tokenizer, max_len_drug=128, max_len_prot=350)
         
         drug_vocab_size = len(smi_tokenizer)
         prot_vocab_size = len(prot_tokenizer)
@@ -97,14 +103,20 @@ def train_model(data_path, data_name='Davis', batch_size=64, epochs=100, lr=1e-4
         print("Dataset is empty. Exiting.")
         return
 
-    # K-Fold Split
-    kfold = KFold(n_splits=folds, shuffle=True, random_state=42)
+    # K-Fold Split or Explicit Test Split
+    if test_path is not None:
+        folds = 1
+        splits = [(None, None)] # Dummy split
+        print(f"Cold-Start Mode: Explicit Test Set Provided. Running 1-Fold.")
+    else:
+        kfold = KFold(n_splits=folds, shuffle=True, random_state=42)
+        splits = list(kfold.split(dataset))
     
     # Metrics Storage (Detailed)
     # Storing final epoch metrics for each fold
     all_folds_metrics = []
     
-    print(f"Starting {folds}-Fold Cross Validation for Model: {model_name} on {data_name}...")
+    print(f"Starting {folds}-Fold Training/Validation for Model: {model_name} on {data_name}...")
     
     # Initialize Log File with Headers (Simplified)
     # Fold, ACC, Sn, Sp, Pre, F1, MCC, AUC
@@ -112,15 +124,20 @@ def train_model(data_path, data_name='Davis', batch_size=64, epochs=100, lr=1e-4
     with open(log_path, 'w') as f:
         f.write("Fold,ACC,Sn,Sp,Pre,F1,MCC,AUC\n")
 
-    for fold, (train_ids, val_ids) in enumerate(kfold.split(dataset)):
+    for fold, split_data in enumerate(splits):
         print(f"\n--- Fold {fold+1}/{folds} ---")
         
-        # Subsets
-        train_subsampler = torch.utils.data.SubsetRandomSampler(train_ids)
-        val_subsampler = torch.utils.data.SubsetRandomSampler(val_ids)
-        
-        train_loader = DataLoader(dataset, batch_size=batch_size, sampler=train_subsampler, collate_fn=collate_fn)
-        val_loader = DataLoader(dataset, batch_size=batch_size, sampler=val_subsampler, collate_fn=collate_fn)
+        if test_path is not None:
+            train_loader = DataLoader(dataset, batch_size=batch_size, shuffle=True, collate_fn=collate_fn)
+            val_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, collate_fn=collate_fn)
+        else:
+            train_ids, val_ids = split_data
+            # Subsets
+            train_subsampler = torch.utils.data.SubsetRandomSampler(train_ids)
+            val_subsampler = torch.utils.data.SubsetRandomSampler(val_ids)
+            
+            train_loader = DataLoader(dataset, batch_size=batch_size, sampler=train_subsampler, collate_fn=collate_fn)
+            val_loader = DataLoader(dataset, batch_size=batch_size, sampler=val_subsampler, collate_fn=collate_fn)
         
         # --- 3. 模型初始化 ---
         print(f"Initializing {model_name}...")

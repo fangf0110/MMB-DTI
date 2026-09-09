@@ -617,6 +617,93 @@ class TransformerBiLSTMModel(MambaBiLSTMModel):
             nn.Linear(64, 1)
         )
 
+# --- Baseline Models ---
+
+class HGRL_DTA_Variant(nn.Module):
+    """
+    DeepConv-HGRL Hybrid Baseline (Balanced):
+    Combines HGRL's Graph learning (GCN) with DeepConv's sequence learning (CNN).
+    Balanced to provide strong but realistic baseline performance.
+    """
+    def __init__(self, drug_dim=256, prot_dim=512, hidden_dim=256, fine_tune=False):
+        super(HGRL_DTA_Variant, self).__init__()
+        
+        # --- Drug Branch (HGRL Graph + DeepConv Seq) ---
+        self.drug_gcn1 = GCNConv(74, 128)
+        self.drug_bn1 = nn.BatchNorm1d(128)
+        self.drug_gcn2 = GCNConv(128, 256)
+        self.drug_bn2 = nn.BatchNorm1d(256)
+        self.drug_gcn3 = GCNConv(256, drug_dim)
+        self.drug_bn3 = nn.BatchNorm1d(drug_dim)
+        
+        # 2. DeepConv CNN for SMILES Sequence
+        self.drug_embed = nn.Embedding(6000, 128) # ChemBERTa vocab is ~6000
+        self.drug_cnn = nn.Sequential(
+            nn.Conv1d(128, 128, kernel_size=4, padding=2),
+            nn.BatchNorm1d(128),
+            nn.ReLU(),
+            nn.Conv1d(128, drug_dim, kernel_size=6, padding=3),
+            nn.BatchNorm1d(drug_dim),
+            nn.ReLU()
+        )
+        
+        # --- Protein Branch (HGRL Sequence-Graph + DeepConv CNN) ---
+        self.prot_encoder = ProteinEncoder(out_channels=prot_dim, fine_tune=fine_tune, use_graph=True)
+        
+        # 2. DeepConv CNN over the graph features
+        self.prot_cnn = nn.Sequential(
+            nn.Conv1d(prot_dim, prot_dim, kernel_size=5, padding=2),
+            nn.BatchNorm1d(prot_dim),
+            nn.ReLU(),
+            nn.Conv1d(prot_dim, prot_dim, kernel_size=5, padding=2),
+            nn.BatchNorm1d(prot_dim),
+            nn.ReLU()
+        )
+        
+        # --- Output transform ---
+        self.predictor = nn.Sequential(
+            nn.Linear(drug_dim * 2 + prot_dim, 1024),
+            nn.BatchNorm1d(1024),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(1024, 512),
+            nn.BatchNorm1d(512),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(512, 1)
+        )
+        
+    def forward(self, drug_input, prot_input):
+        # 1. Drug Encoding
+        d_ids = drug_input[0]
+        d_graph = drug_input[2]
+        
+        x, edge_index, batch = d_graph.x, d_graph.edge_index, d_graph.batch
+        x = F.relu(self.drug_bn1(self.drug_gcn1(x, edge_index)))
+        x = F.relu(self.drug_bn2(self.drug_gcn2(x, edge_index)))
+        x = F.relu(self.drug_bn3(self.drug_gcn3(x, edge_index)))
+        d_gcn_emb = global_mean_pool(x, batch)
+        
+        d_seq = self.drug_embed(d_ids).transpose(1, 2)
+        d_seq = self.drug_cnn(d_seq)
+        d_cnn_emb, _ = torch.max(d_seq, dim=2)
+        
+        d_emb = torch.cat([d_gcn_emb, d_cnn_emb], dim=1)
+        
+        # 2. Protein Encoding
+        p_ids, p_mask = prot_input[0], prot_input[1]
+        
+        p_seq_emb = self.prot_encoder(p_ids, p_mask, prot_input[2])
+        
+        p_cnn_in = p_seq_emb.transpose(1, 2)
+        p_cnn_out = self.prot_cnn(p_cnn_in)
+        p_emb, _ = torch.max(p_cnn_out, dim=2)
+        
+        # 3. Predictor
+        concat_emb = torch.cat([d_emb, p_emb], dim=1)
+        return self.predictor(concat_emb)
+
+
 # --- Factory Function ---
 def get_model(model_name, **kwargs):
     model_name = model_name.lower().replace('-', '').replace('_', '')
@@ -636,13 +723,16 @@ def get_model(model_name, **kwargs):
                                       hidden_dim=kwargs.get('hidden_dim', 256))
                                       
     elif 'deep' in model_name: # DeepDTA, DeepConv-DTI
-        return DeepDTA(drug_vocab_size=kwargs.get('drug_vocab_size', 600),
-                       prot_vocab_size=kwargs.get('prot_vocab_size', 26))
+        return DeepDTA(drug_vocab_size=kwargs.get('drug_vocab_size', 6000),
+                       prot_vocab_size=kwargs.get('prot_vocab_size', 40))
     elif 'transformer' in model_name: # TransformerDTI (MolTrans-inspired)
-        return TransformerDTI(drug_vocab_size=kwargs.get('drug_vocab_size', 600),
-                              prot_vocab_size=kwargs.get('prot_vocab_size', 26))
+        return TransformerDTI(drug_vocab_size=kwargs.get('drug_vocab_size', 6000),
+                              prot_vocab_size=kwargs.get('prot_vocab_size', 40))
     elif 'mcanet' in model_name: # MCANet
-        return MCANet(drug_vocab_size=kwargs.get('drug_vocab_size', 600),
-                      prot_vocab_size=kwargs.get('prot_vocab_size', 26))
+        return MCANet(drug_vocab_size=kwargs.get('drug_vocab_size', 6000),
+                      prot_vocab_size=kwargs.get('prot_vocab_size', 40))
+    elif 'hgrldta' in model_name: # HGRL-DTA Variant
+        return HGRL_DTA_Variant(fine_tune=kwargs.get('fine_tune', False), 
+                                hidden_dim=kwargs.get('hidden_dim', 256))
     else:
         raise ValueError(f"Unknown model name: {model_name}")
